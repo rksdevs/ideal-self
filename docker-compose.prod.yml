@@ -1,0 +1,42 @@
+version: '3.8'
+
+services:
+  # Database Container (Isolated for this app)
+  idealself-db:
+    image: postgres:16-alpine
+    container_name: idealself-db-prod
+    environment:
+      POSTGRES_DB: idealself_prod
+      POSTGRES_USER: idealself_admin
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - ./pgdata:/var/lib/postgresql/data
+    networks:
+      - idealself-net
+    restart: always
+
+  # Backend API Container
+  idealself-api:
+    build: 
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: idealself-api-prod
+    environment:
+      # Connection string for the internal DB container
+      DATABASE_URL: postgres://idealself_admin:${DB_PASSWORD}@idealself-db:5432/idealself_prod
+      # Other Env Vars
+      JWT_SECRET: ${JWT_SECRET}
+      GMAIL_USER: ${GMAIL_USER}
+      GMAIL_PASS: ${GMAIL_PASS}
+      PORT: 3001
+    ports:
+      - "1001:3001" # Expose internal 3001 to host 1001 (Backend Core API)
+    depends_on:
+      - idealself-db
+    networks:
+      - idealself-net
+    restart: always
+
+networks:
+  idealself-net:
+    driver: bridge
