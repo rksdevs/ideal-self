@@ -24,11 +24,9 @@ services:
     environment:
       # Connection string for the internal DB container
       DATABASE_URL: postgres://idealself_admin:${DB_PASSWORD}@idealself-db:5432/idealself_prod
-      # Other Env Vars
-      JWT_SECRET: ${JWT_SECRET}
-      GMAIL_USER: ${GMAIL_USER}
-      GMAIL_PASS: ${GMAIL_PASS}
       PORT: 3001
+    env_file:
+      - ./backend/.env
     ports:
       - "1001:3001" # Expose internal 3001 to host 1001 (Backend Core API)
     depends_on:
