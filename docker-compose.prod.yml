@@ -11,6 +11,8 @@ services:
       POSTGRES_PASSWORD: ${DB_PASSWORD}
     volumes:
       - ./pgdata:/var/lib/postgresql/data
+    ports:
+      - "1002:5432"
     networks:
       - idealself-net
     restart: always
