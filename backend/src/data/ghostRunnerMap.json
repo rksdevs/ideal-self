@@ -1,0 +1,358 @@
+{
+  "meta": {
+    "platform": "Ghost Runner",
+    "defaultLanguage": "javascript",
+    "targetRole": "fullstack",
+    "version": "1.0"
+  },
+
+  "difficultyPresets": {
+    "2": {
+      "label": "Minimum Viable Prep",
+      "conceptDepth": "light",
+      "internals": false,
+      "leetcodeCountMultiplier": 0.5,
+      "practiceWeight": 0.6
+    },
+    "4": {
+      "label": "Balanced Prep",
+      "conceptDepth": "medium",
+      "internals": true,
+      "leetcodeCountMultiplier": 1,
+      "practiceWeight": 0.8
+    },
+    "6": {
+      "label": "Intensive Prep",
+      "conceptDepth": "deep",
+      "internals": true,
+      "leetcodeCountMultiplier": 1.5,
+      "practiceWeight": 1
+    }
+  },
+
+  "paths": {
+    "basic": {
+      "title": "Basic DSA (JS + Fullstack Oriented)",
+      "coreTopics": [
+        "BigO",
+        "Arrays",
+        "Strings",
+        "HashMap",
+        "TwoPointers",
+        "SlidingWindow",
+        "Recursion",
+        "StackBasics"
+      ],
+
+      "topicLibrary": {
+        "BigO": {
+          "priority": "mandatory",
+          "concepts": [
+            "Time Complexity",
+            "Space Complexity",
+            "Worst vs Average Case"
+          ],
+          "internals": ["Operation Cost Model", "Memory Tradeoffs"],
+          "practice": ["Complexity Calculation Exercises"]
+        },
+
+        "Arrays": {
+          "priority": "mandatory",
+          "concepts": ["Indexing", "Traversal", "Mutation vs Copy"],
+          "internals": ["Contiguous Memory", "Cache Locality"],
+          "jsSyntax": ["push", "pop", "slice", "splice", "map", "filter"],
+          "leetcode": [
+            "two-sum",
+            "best-time-to-buy-stock",
+            "contains-duplicate",
+            "remove-duplicates"
+          ]
+        },
+
+        "Strings": {
+          "priority": "mandatory",
+          "concepts": ["Immutability", "Character Encoding"],
+          "jsSyntax": ["split", "join", "substring", "charAt"],
+          "leetcode": [
+            "valid-palindrome",
+            "valid-anagram",
+            "longest-common-prefix"
+          ]
+        },
+
+        "HashMap": {
+          "priority": "mandatory",
+          "concepts": ["Hashing", "Key Collision", "Frequency Counting"],
+          "jsSyntax": ["Map", "Object", "has", "get", "set"],
+          "leetcode": ["group-anagrams", "first-unique-character"]
+        },
+
+        "TwoPointers": {
+          "priority": "mandatory",
+          "concepts": ["Left Right Pointer", "Inplace Optimization"],
+          "leetcode": ["container-with-most-water", "move-zeroes"]
+        },
+
+        "SlidingWindow": {
+          "priority": "mandatory",
+          "concepts": ["Dynamic Window", "Frequency Tracking"],
+          "leetcode": [
+            "longest-substring-without-repeat",
+            "minimum-window-substring"
+          ]
+        },
+
+        "Recursion": {
+          "priority": "optional",
+          "concepts": ["Call Stack", "Base Case", "Stack Overflow"],
+          "leetcode": ["fibonacci-number", "climbing-stairs"]
+        },
+
+        "StackBasics": {
+          "priority": "optional",
+          "concepts": ["LIFO", "Monotonic Stack Intro"],
+          "leetcode": ["valid-parentheses", "next-greater-element"]
+        }
+      },
+
+      "plans": {
+        "7": {
+          "structure": {
+            "1": ["BigO", "Arrays"],
+            "2": ["Strings"],
+            "3": ["HashMap"],
+            "4": ["TwoPointers"],
+            "5": ["SlidingWindow"],
+            "6": ["Recursion", "StackBasics"],
+            "7": ["Revision", "Mock"]
+          }
+        },
+
+        "14": {
+          "structure": {
+            "1": ["BigO"],
+            "2": ["Arrays"],
+            "3": ["Strings"],
+            "4": ["HashMap"],
+            "5": ["TwoPointers"],
+            "6": ["SlidingWindow"],
+            "7": ["Revision"],
+            "8": ["Recursion"],
+            "9": ["StackBasics"],
+            "10": ["MixedPractice"],
+            "11": ["LeetcodeMedium"],
+            "12": ["WeakAreaFix"],
+            "13": ["Mock"],
+            "14": ["FinalRevision"]
+          }
+        },
+
+        "30": {
+          "structure": {
+            "week1": ["BigO", "Arrays", "Strings"],
+            "week2": ["HashMap", "TwoPointers"],
+            "week3": ["SlidingWindow", "Recursion"],
+            "week4": ["StackBasics", "Mock", "Contest"]
+          }
+        }
+      }
+    },
+
+    "intermediate": {
+      "title": "Intermediate DSA (Problem Solving Layer)",
+
+      "coreTopics": [
+        "Patterns",
+        "BitManipulation",
+        "Matrix",
+        "Backtracking",
+        "Prefix2D",
+        "MonotonicStack",
+        "AdvancedSlidingWindow"
+      ],
+
+      "topicLibrary": {
+        "Patterns": {
+          "priority": "mandatory",
+          "concepts": ["Nested Loop Control", "Symmetry Logic"],
+          "practice": ["Star Patterns", "Number Patterns"]
+        },
+
+        "BitManipulation": {
+          "priority": "mandatory",
+          "concepts": ["XOR", "Bit Masking", "Shifting"],
+          "leetcode": ["single-number", "counting-bits"]
+        },
+
+        "Matrix": {
+          "priority": "mandatory",
+          "concepts": ["Traversal", "Index Mapping"],
+          "leetcode": ["spiral-matrix", "set-matrix-zeroes"]
+        },
+
+        "Backtracking": {
+          "priority": "mandatory",
+          "concepts": ["Decision Tree", "State Restore"],
+          "leetcode": ["subsets", "permutations"]
+        },
+
+        "Prefix2D": {
+          "priority": "mandatory",
+          "concepts": ["2D Prefix Sum", "Range Queries"],
+          "leetcode": ["range-sum-query-2d"]
+        },
+
+        "MonotonicStack": {
+          "priority": "mandatory",
+          "leetcode": ["daily-temperatures", "largest-rectangle-histogram"]
+        },
+
+        "AdvancedSlidingWindow": {
+          "priority": "mandatory",
+          "leetcode": [
+            "substring-with-concatenation",
+            "max-consecutive-ones-iii"
+          ]
+        }
+      },
+
+      "plans": {
+        "7": {
+          "structure": {
+            "1": ["Patterns"],
+            "2": ["BitManipulation"],
+            "3": ["Matrix"],
+            "4": ["Backtracking"],
+            "5": ["Prefix2D"],
+            "6": ["MonotonicStack"],
+            "7": ["Mock"]
+          }
+        },
+
+        "14": {
+          "structure": {
+            "1": ["Patterns"],
+            "2": ["BitManipulation"],
+            "3": ["Matrix"],
+            "4": ["Backtracking"],
+            "5": ["Prefix2D"],
+            "6": ["MonotonicStack"],
+            "7": ["AdvancedSlidingWindow"],
+            "8": ["MixedPractice"],
+            "9": ["LeetcodeMedium"],
+            "10": ["WeakAreaFix"],
+            "11": ["Mock"],
+            "12": ["Revision"],
+            "13": ["Contest"],
+            "14": ["FinalRevision"]
+          }
+        },
+
+        "30": {
+          "structure": {
+            "week1": ["Patterns", "BitManipulation"],
+            "week2": ["Matrix", "Prefix2D"],
+            "week3": ["Backtracking"],
+            "week4": ["MonotonicStack", "AdvancedSlidingWindow", "Contest"]
+          }
+        }
+      }
+    },
+
+    "advanced": {
+      "title": "Advanced DSA (Expert Level)",
+      "coreTopics": [
+        "DynamicProgramming",
+        "Graphs",
+        "Tries",
+        "UnionFind",
+        "SegmentTrees",
+        "AdvancedGraphs"
+      ],
+
+      "topicLibrary": {
+        "DynamicProgramming": {
+          "priority": "mandatory",
+          "concepts": ["Memoization", "Tabulation", "State Transition"],
+          "leetcode": [
+            "coin-change",
+            "longest-increasing-subsequence",
+            "edit-distance"
+          ]
+        },
+
+        "Graphs": {
+          "priority": "mandatory",
+          "concepts": ["BFS", "DFS", "Shortest Path"],
+          "leetcode": ["number-of-islands", "clone-graph", "course-schedule"]
+        },
+
+        "Tries": {
+          "priority": "mandatory",
+          "concepts": ["Prefix Tree", "Word Search"],
+          "leetcode": ["implement-trie", "word-search-ii"]
+        },
+
+        "UnionFind": {
+          "priority": "mandatory",
+          "concepts": ["Disjoint Sets", "Path Compression"],
+          "leetcode": ["number-of-provinces", "redundant-connection"]
+        },
+
+        "SegmentTrees": {
+          "priority": "optional",
+          "concepts": ["Range Queries", "Lazy Propagation"],
+          "leetcode": ["range-sum-query-mutable"]
+        },
+
+        "AdvancedGraphs": {
+          "priority": "mandatory",
+          "concepts": ["Topological Sort", "Strongly Connected Components"],
+          "leetcode": ["course-schedule-ii", "critical-connections"]
+        }
+      },
+
+      "plans": {
+        "7": {
+          "structure": {
+            "1": ["DynamicProgramming"],
+            "2": ["Graphs"],
+            "3": ["Tries"],
+            "4": ["UnionFind"],
+            "5": ["AdvancedGraphs"],
+            "6": ["MixedPractice"],
+            "7": ["Mock"]
+          }
+        },
+
+        "14": {
+          "structure": {
+            "1": ["DynamicProgramming"],
+            "2": ["DynamicProgramming"],
+            "3": ["Graphs"],
+            "4": ["Graphs"],
+            "5": ["Tries"],
+            "6": ["UnionFind"],
+            "7": ["AdvancedGraphs"],
+            "8": ["SegmentTrees"],
+            "9": ["MixedPractice"],
+            "10": ["LeetcodeHard"],
+            "11": ["WeakAreaFix"],
+            "12": ["Mock"],
+            "13": ["Contest"],
+            "14": ["FinalRevision"]
+          }
+        },
+
+        "30": {
+          "structure": {
+            "week1": ["DynamicProgramming", "Graphs"],
+            "week2": ["Tries", "UnionFind"],
+            "week3": ["AdvancedGraphs", "SegmentTrees"],
+            "week4": ["MixedPractice", "Contest", "Mock"]
+          }
+        }
+      }
+    }
+  }
+}
