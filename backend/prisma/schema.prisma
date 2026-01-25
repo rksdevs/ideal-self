@@ -1,0 +1,155 @@
+// prisma/schema.prisma
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
+enum PathType {
+  LEARNER
+  PROFESSIONAL
+  CUSTOM
+}
+
+model User {
+  id               String      @id @default(uuid())
+  email            String      @unique
+  password         String?     @map("password_hash") // Optional: Moving to OTP-based auth
+  
+  // OTP Auth Fields
+  emailVerified    Boolean     @default(false)
+  otpCode          String?
+  otpExpiry        DateTime?
+  otpAttempts      Int         @default(0)
+  
+  // Legacy/Future Support
+  phoneNumber      String?     @unique
+  phoneVerified    Boolean     @default(false)
+  isTemp           Boolean     @default(false) // Track migrated temp users
+  role             UserRole    @default(USER)
+  isPremium        Boolean     @default(false) @map("is_premium")
+  preferredMode    String      @default("positive") @map("preferred_mode")
+  notificationTime DateTime    @default(dbgenerated("'20:00:00'::time")) @map("notification_time") @db.Time
+  ghostRunnerName  String      @default("Ghost Runner") @map("ghost_runner_name")
+  createdAt        DateTime    @default(now()) @map("created_at")
+  updatedAt        DateTime    @updatedAt @map("updated_at")
+  
+  paths            Path[]
+  pushTokens       PushToken[]
+  
+  @@map("users")
+}
+
+model Path {
+  id            String    @id @default(uuid())
+  userId        String    @map("user_id")
+  templateId    String    @map("template_id")
+  customName    String?   @map("custom_name")
+  pathType      PathType  @default(LEARNER) @map("path_type")
+  dailyHours    Float     @map("daily_hours")
+  daysPerWeek   Int       @default(7) @map("days_per_week")
+  startDate     DateTime  @map("start_date")
+  status        String    @default("active")
+  pausedUntil   DateTime? @map("paused_until")
+  pausedAtDay   Int?      @map("paused_at_day")
+  currentDay    Int       @default(0) @map("current_day")
+  totalDays     Int       @map("total_days")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+  
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  checkins      Checkin[]
+  stats         PathStats?
+  
+  @@index([userId])
+  @@index([status])
+  @@map("paths")
+}
+
+model Checkin {
+  id          String   @id @default(uuid())
+  pathId      String   @map("path_id")
+  problemId   String   @map("problem_id")
+  dayNumber   Int      @map("day_number")
+  completedAt DateTime @default(now()) @map("completed_at")
+  
+  path        Path     @relation(fields: [pathId], references: [id], onDelete: Cascade)
+  
+  @@index([pathId])
+  @@index([pathId, dayNumber])
+  @@map("checkins")
+}
+
+model PathStats {
+  pathId            String   @id @map("path_id")
+  largestGap        Int      @default(0) @map("largest_gap")
+  largestComeback   Int      @default(0) @map("largest_comeback")
+  daysClosingGap    Int      @default(0) @map("days_closing_gap")
+  daysFallingBehind Int      @default(0) @map("days_falling_behind")
+  comebackCount     Int      @default(0) @map("comeback_count")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+  
+  path              Path     @relation(fields: [pathId], references: [id], onDelete: Cascade)
+  
+  @@map("path_stats")
+}
+
+model PushToken {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  token     String   @unique
+  platform  String
+  createdAt DateTime @default(now()) @map("created_at")
+  
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@index([userId])
+  @@map("push_tokens")
+}
+
+model PathTemplate {
+  id          String  @id
+  name        String
+  description String?
+  pathLevel   String  @map("path_level") // 'basic', 'intermediate', 'advanced', 'custom'
+  isCustom    Boolean @default(false) @map("is_custom")
+  version     Int     @default(1)
+  totalDays   Int?    @map("total_days") // Optional - can be derived from templateData
+  dailyHours  Float?  @map("daily_hours") // Optional - can be derived from templateData
+  
+  // Single JSONB field containing full template structure
+  // See: backend/docs/PATH_TEMPLATE_JSON_SCHEMA.md
+  templateData Json   @map("template_data")
+  
+  // Legacy fields (for backward compatibility - can be removed after migration)
+  problems     Json?  // Deprecated - use templateData instead
+  schedule     Json?  // Deprecated - use templateData instead
+  
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+  
+  @@map("path_templates")
+  @@index([pathLevel])
+  @@index([isCustom])
+}
+
+model ComebackStory {
+  id           String   @id @default(uuid())
+  userNumber   Int      @unique @map("user_number")
+  pathTemplate String   @map("path_template")
+  largestGap   Int      @map("largest_gap")
+  daysToClose  Int      @map("days_to_close")
+  totalDays    Int      @map("total_days")
+  quote        String?
+  createdAt    DateTime @default(now()) @map("created_at")
+  
+  @@index([largestGap(sort: Desc)])
+  @@map("comeback_stories")
+}

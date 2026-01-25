@@ -1,7 +1,7 @@
-# DisciplinedYou - Product Overview
+# IdealSelf - Product Overview
 
-**Version:** 1.0 MVP  
-**Last Updated:** January 2026  
+**Version:** 2.0  
+**Last Updated:** January 23, 2026  
 **Purpose:** This document serves as the single source of truth for all product decisions, features, and behavior. Reference this when implementing any feature.
 
 ---
@@ -9,17 +9,21 @@
 ## 🎯 Core Product Philosophy
 
 ### What We Are
+
 A motivation-as-a-service app that helps users stick to learning paths through a persistent "Shadow" (digital twin) that follows their intended schedule perfectly.
 
 ### What We Are NOT
+
 - NOT a LeetCode alternative (we don't provide problem solutions)
 - NOT a course platform (we don't teach DSA)
 - NOT a gamified todo app (we create emotional accountability, not fantasy rewards)
 
 ### Core Belief
+
 **"People will fail, but the one who failed and then caught up is the one who matters."**
 
 ### Primary Value Proposition
+
 We don't help you learn DSA. We help you **stick to** learning DSA by showing you what's possible through discipline.
 
 ---
@@ -29,6 +33,7 @@ We don't help you learn DSA. We help you **stick to** learning DSA by showing yo
 ### What is the Shadow?
 
 The Shadow is a digital twin representing the user's ideal, disciplined self. It:
+
 - Follows the user's chosen path schedule **perfectly**
 - Never skips, never procrastinates, never fails
 - Operates in real-time (if it's 8 PM Tuesday and the schedule says "solve Binary Search," the Shadow is doing that NOW)
@@ -38,6 +43,7 @@ The Shadow is a digital twin representing the user's ideal, disciplined self. It
 ### Shadow Behavior Rules
 
 **The Shadow:**
+
 - ✅ Progresses based on timestamp logic (if today is Day 5, Shadow is at Day 5)
 - ✅ Shows specific activity ("solving 'Two Sum'", "learning Recursion patterns")
 - ✅ Stays visible even when user falls behind
@@ -47,6 +53,7 @@ The Shadow is a digital twin representing the user's ideal, disciplined self. It
 - ❌ NEVER adjusts pace automatically
 
 ### Shadow Visual Representation
+
 - Semi-transparent avatar in UI (like racing game ghosts)
 - Always-on presence (not hidden when user falls behind)
 - Shows current activity with timestamp
@@ -59,18 +66,22 @@ The Shadow is a digital twin representing the user's ideal, disciplined self. It
 ### 1. Path Selection & Management
 
 #### Path Types
+
 **Pre-defined Templates:**
+
 - 14-Day Interview Sprint (Working Professionals) - 1.5 hrs/day
 - 30-Day Balanced Path (Students/Flexible) - 2-3 hrs/day
 - 60-Day Deep Dive (Comprehensive) - 1-2 hrs/day
 
 **Initial Launch Paths:**
+
 - Blind 75 (75 problems, 3 time variants)
 - NeetCode 150 (150 problems, 3 time variants)
 - Striver SDE Sheet (191 problems, 3 time variants)
 
 **Path Components:**
 Each path includes:
+
 - Daily problem allocation
 - Topic progression (Arrays → Strings → Trees → DP, etc.)
 - Estimated time per day
@@ -78,22 +89,162 @@ Each path includes:
 - Rest days (if applicable)
 
 #### Free Tier Limits
+
 - **2 total paths** (can be run sequentially or concurrently)
 - Full access to all Shadow features
 - No time limits on path completion
 - Access to both Regret and Positive modes
 
 #### Paid Tier ($1.99/month OR $3.99 one-time per additional path)
+
 - Unlimited concurrent paths
-- Custom path builder
+- Custom path builder (Premium feature)
 - Historical path archive
 - Advanced Shadow modes (Competitive, Supportive)
 - Comeback Leaderboard access
 - Export progress reports
+- Social/Race mode (share paths with others)
+
+#### Custom Path Builder (Premium Feature)
+
+**Multi-Step Creation Flow:**
+
+**Step 1: Basic Information**
+
+- Path name (e.g., "My Interview Prep")
+- Duration: 7, 14, or 30 days
+- Hours per day: 2, 4, or 6 hours
+- Description (optional)
+
+**Step 2: Task Selection Matrix**
+For each day and hour combination, users select tasks from predefined, validated lists:
+
+- **7 days × 4 hours = 28 task slots** (example)
+- Each slot requires selection from:
+  - Topics (Arrays, Strings, Trees, DP, etc.)
+  - LeetCode Problems (validated list from our database)
+  - Concepts (predefined concept library)
+  - Practice Types (specific practice activities)
+
+**UI Flow:**
+
+```
+Day 1
+├── Hour 1: [Dropdown] → Select from Topics/Problems
+├── Hour 2: [Dropdown] → Select from Topics/Problems
+├── Hour 3: [Dropdown] → Select from Topics/Problems
+└── Hour 4: [Dropdown] → Select from Topics/Problems
+
+Day 2
+├── Hour 1: [Dropdown] → ...
+...
+```
+
+**Security & Validation:**
+
+- ✅ **No free-text input** - Users can ONLY select from server-provided lists
+- ✅ All topics, problems, concepts come from validated database
+- ✅ Prevents JSONB injection attacks
+- ✅ Server-side validation before saving
+- ✅ Ensures data integrity and consistency
+
+**Step 3: Review & Finalize**
+
+- Complete plan summary
+- Time estimate validation
+- Gap/overlap checking
+- Edit before saving
+
+**Step 4: Save & Share**
+
+- Save to user's custom plans
+- Generate share code (e.g., "ABC123")
+- Set visibility: Private, Public, or Unlisted
+- Share via link or code
+
+#### Social/Race Mode (Premium Feature)
+
+**Core Concept:**
+Multiple users can share a custom path and race against each other. Each user has their own Shadow that progresses independently, but they can see each other's progress in real-time.
+
+**Flow:**
+
+1. User A creates a custom path
+2. User A shares the path (generates unique share code like "ABC123")
+3. User B joins the path using the share code
+4. Both users start the path simultaneously (or at different times)
+5. Each user has their own Shadow that progresses based on their start time
+6. Dashboard shows: "You vs Your Shadow vs Other Participants"
+
+**Race Dashboard View:**
+
+```
+┌─────────────────────────────────────┐
+│  PATH: Custom DSA Sprint            │
+│  Share Code: ABC123                 │
+├─────────────────────────────────────┤
+│                                     │
+│  🏃 Your Shadow: Day 12             │
+│  👤 You: Day 10                     │
+│                                     │
+│  👥 Other Participants:             │
+│  ┌─────────────────────────────┐   │
+│  │ Alice: Day 11               │   │
+│  │ Bob: Day 9                  │   │
+│  │ Charlie: Day 8               │   │
+│  └─────────────────────────────┘   │
+│                                     │
+│  Leaderboard:                       │
+│  1. Alice (Day 11) 🥇              │
+│  2. You (Day 10) 🥈                │
+│  3. Bob (Day 9) 🥉                 │
+│  4. Charlie (Day 8)                │
+│                                     │
+└─────────────────────────────────────┘
+```
+
+**Key Features:**
+
+- **Independent Shadows:** Each user's Shadow progresses based on their own start date
+- **Real-time Progress:** See other participants' current day and progress
+- **Leaderboard:** Anonymous or named (user's choice) ranking
+- **Privacy Controls:** Users can choose to be anonymous or visible
+- **Validation System:** Task completion requires validation to prevent cheating (implementation TBD)
+
+**Validation Methods (To Be Decided):**
+
+- Screenshot upload verification
+- Code submission with automated testing
+- Time-based validation (minimum time spent)
+- Peer review system
+- Combination of above methods
+
+**Security in Race Mode:**
+
+- All task completions validated server-side
+- Progress updates verified against plan structure
+- Prevents time manipulation
+- Prevents fake check-ins
+- Ensures fair competition
+
+**Sharing Options:**
+
+- **Private:** Only users with share code can join
+- **Public:** Listed in public path directory
+- **Unlisted:** Accessible via link/code only, not searchable
+- **Max Participants:** Configurable limit (default: 10 users)
+
+**Use Cases:**
+
+- Study groups preparing for interviews together
+- Friends challenging each other on learning goals
+- Online communities sharing learning paths
+- Mentors creating paths for mentees
 
 ### 2. Shadow Dashboard
 
 **Primary View - Side-by-Side Comparison:**
+
 ```
 ┌─────────────────────────────────────┐
 │        YOU    vs.    SHADOW         │
@@ -114,6 +265,7 @@ Each path includes:
 ```
 
 **Key Elements:**
+
 - Real-time gap calculation (days behind/ahead)
 - Current task for both user and Shadow
 - Visual progress comparison
@@ -123,12 +275,14 @@ Each path includes:
 ### 3. Check-In System
 
 **Simple Binary Tracking:**
+
 - User marks task as "Done" or leaves it unmarked
 - No code submission required
 - No verification (honor system)
 - Timestamp recorded for completion
 
 **Check-In Flow:**
+
 1. User clicks "Mark as Done" on a problem
 2. App records timestamp and updates user progress
 3. Progress graph updates
@@ -136,6 +290,7 @@ Each path includes:
 5. Shadow continues regardless
 
 **No Penalties for Honesty:**
+
 - If user skips, they skip (gap grows)
 - If user catches up, they catch up (gap shrinks)
 - App tracks both accurately
@@ -145,19 +300,23 @@ Each path includes:
 ## 🔔 Notification Strategy
 
 ### Philosophy
+
 **Standard notifications fail because they feel like external commands.**  
 **Narrative notifications work because they tell a story about what you're missing RIGHT NOW.**
 
 ### Platform-Specific Implementation
 
 #### iOS: Live Activities + Dynamic Island
+
 **Primary Notification Method:**
+
 - Persistent lock screen widget (Live Activities)
 - Updates every 5-15 seconds
 - Shows Shadow's current task in real-time
 - No intrusive pings, just persistent presence
 
 **Dynamic Island Integration:**
+
 ```
 ┌──────────────────────────┐
 │  🏃 Shadow: Solving      │
@@ -167,12 +326,15 @@ Each path includes:
 ```
 
 **Update Frequency:**
+
 - Task changes: Immediate update
 - Progress updates: Every 15 minutes
 - Gap changes: When user checks in
 
 #### Android: Persistent Notification + Lock Screen Widget
+
 **Always-On Notification:**
+
 ```
 DisciplinedYou
 🏃 Shadow: Day 12/30 - Binary Trees
@@ -181,6 +343,7 @@ Tap to catch up →
 ```
 
 **Lock Screen Widget:**
+
 - Shows current gap
 - Shadow's current activity
 - Quick action to open app
@@ -188,6 +351,7 @@ Tap to catch up →
 ### Notification Copy Framework
 
 #### Copy Style Rules
+
 - ✅ Specific and contextual ("Shadow is solving 'LRU Cache'" not "Time to study")
 - ✅ Present tense ("Shadow is doing X" not "You should do X")
 - ✅ Fact-based (gap size, current activity) not judgmental
@@ -196,44 +360,55 @@ Tap to catch up →
 - ❌ NO excessive emojis or cheerleader language
 
 #### Regret Mode Copy Examples
+
 **Activity Start:**
+
 - "Your Shadow is starting 'Recursion Deep-Dive.' You are currently 3 days behind."
 - "Shadow: Day 15, solving 'Binary Tree Maximum Path Sum.' You: Day 11."
 
 **Gap Growing:**
+
 - "The gap is now 5 days. Shadow just completed 'Merge Intervals.'"
 - "Shadow has a 7-day streak. Your last check-in was 3 days ago."
 
 **Milestone Missed:**
+
 - "Shadow just hit Day 20/30. You're at Day 14. The gap: 6 days."
 - "Shadow completed the Arrays section. You have 4 problems remaining."
 
 #### Positive Mode Copy Examples
+
 **Activity Start:**
+
 - "Shadow is ready for 'Linked Lists.' Join them to stay on track."
 - "Next up: 'Valid Parentheses.' Shadow is starting now."
 
 **Gap Closing:**
+
 - "You closed the gap by 1 day! Shadow is 4 days ahead now (was 5)."
 - "2 problems today = catching up. Shadow is waiting at Trees."
 
 **Encouragement:**
+
 - "Shadow completed 'Two Sum.' You can do this too."
 - "Every problem solved is progress. Shadow believes in you."
 
 ### Notification Timing
 
 **Daily Check-In Reminder:**
+
 - Sent at user's preferred study time
 - Shows Shadow's scheduled task for that time
 - Example: "8:00 PM: Shadow is starting 'Binary Search.' Join?"
 
 **Gap Threshold Alerts:**
+
 - When gap hits 3, 5, 7, 10, 14 days
 - Not daily, only when crossing thresholds
 - Provides actionable next step
 
 **Comeback Progress:**
+
 - When user closes gap by 2+ days
 - Celebrates momentum
 - Example: "Gap closed from 8 to 6 days this week. Keep going."
@@ -243,7 +418,9 @@ Tap to catch up →
 ## 📊 Comeback Mechanics (Core Differentiator)
 
 ### The Problem We're Solving
+
 Users fall behind and quit because:
+
 - The gap feels insurmountable
 - They feel shame instead of motivation
 - No clear path to recovery
@@ -255,10 +432,12 @@ The app **celebrates recovery as the real achievement**, not perfect adherence.
 ### Gap-Based Behavior States
 
 #### State 1: On Track (0-2 Days Behind)
+
 **Status:** "In the race"  
 **UI Treatment:** Standard dashboard  
 **Notification Style:** Regular motivation  
 **Copy Examples:**
+
 - "Shadow: Day 12. You: Day 11. Stay close."
 - "1 day behind. One good session closes this."
 
@@ -267,19 +446,23 @@ The app **celebrates recovery as the real achievement**, not perfect adherence.
 ---
 
 #### State 2: Falling Behind (3-7 Days Behind)
+
 **Status:** "Comeback opportunity"  
-**UI Treatment:** 
+**UI Treatment:**
+
 - Yellow/orange gap indicator
 - "Comeback Progress" mini-graph appears
 - Shows gap trend (growing vs. shrinking)
 
 **Notification Style:** Challenge framing  
 **Copy Examples:**
+
 - "Shadow is 5 days ahead. This is where discipline is built."
 - "Gap: 5 days. Can you close it to 3 by this weekend?"
 - "Your Shadow didn't quit when it was hard. Will you?"
 
 **New UI Element - Comeback Progress Graph:**
+
 ```
 Gap Over Last 7 Days:
 Day 1: 3 days behind
@@ -294,19 +477,23 @@ Comeback Streak: 3 days of closing gap
 ```
 
 **Actions Available:**
+
 - Continue as normal
 - View Comeback Sprint suggestion (optional)
 
 ---
 
 #### State 3: Crisis Mode (8-14 Days Behind)
+
 **Status:** "Comeback Sprint Available"  
 **UI Treatment:**
+
 - Red gap indicator
 - Prominent "Start Comeback Sprint" button
 - Warning message appears
 
 **Warning Message:**
+
 ```
 ⚠️ You're 10 days behind your Shadow.
 
@@ -319,6 +506,7 @@ Would you like a Comeback Sprint?
 **Comeback Sprint Feature:**
 
 When activated, shows:
+
 ```
 🔥 Comeback Sprint Plan
 
@@ -339,11 +527,13 @@ This is intense. But you can do it.
 ```
 
 **Sprint Tracking:**
+
 - Daily sprint progress shown
 - Notifications reference sprint targets
 - "You need 2 more problems today to stay on sprint pace"
 
 **Notification Style:** Tough love + actionable
+
 - "Sprint Day 3: Target is 3 problems. Shadow won't wait."
 - "You're behind sprint pace. Need 1 more problem before midnight."
 - "Sprint working: Gap was 10, now 8. Keep pushing."
@@ -351,13 +541,16 @@ This is intense. But you can do it.
 ---
 
 #### State 4: Decision Point (15+ Days Behind)
+
 **Status:** "Action Required"  
 **UI Treatment:**
+
 - Modal blocks normal app usage
 - Forces user to make a choice
 - Shows path statistics
 
 **Decision Modal:**
+
 ```
 ⚠️ You're 17 days behind your Shadow.
 
@@ -411,6 +604,7 @@ You must choose to continue.
 When user chooses "Slow Restart" or "Full Reset," the old Shadow becomes a transparent "Ghost" visible in background of new attempt.
 
 **Ghost Visualization:**
+
 ```
 Current Path: Attempt #2
 ┌─────────────────────────────────────┐
@@ -424,6 +618,7 @@ Current Path: Attempt #2
 ```
 
 **Ghost Purpose:**
+
 - Shows you're not "starting over," you're "leveling up"
 - Makes second attempts feel like progress, not failure
 - Creates personal benchmark beyond the Shadow
@@ -435,6 +630,7 @@ Current Path: Attempt #2
 **Available at ANY time, from ANY state**
 
 **Pause Modal:**
+
 ```
 ⏸️ Need a break?
 
@@ -458,11 +654,13 @@ This is choosing to fight another day.
 ```
 
 **After Pausing:**
+
 - All notifications stop
 - App shows "Paused until [DATE]"
 - Can resume early if desired
 
 **Resume Flow:**
+
 ```
 Welcome back.
 
@@ -476,6 +674,7 @@ Ready to continue?
 ```
 
 **Pause Limits:**
+
 - Free users: 1 pause per path
 - Paid users: Unlimited pauses
 
@@ -486,6 +685,7 @@ Ready to continue?
 ### Primary Progress View
 
 **The Gap Graph (Most Important):**
+
 ```
         Gap Over Time
 Days    
@@ -504,6 +704,7 @@ Behind  │
 ```
 
 **Key Metrics Displayed:**
+
 - Current gap (days behind/ahead)
 - Gap trend (growing/shrinking/stable)
 - Comeback streaks (consecutive days closing gap)
@@ -528,6 +729,7 @@ That's what matters.
 ```
 
 **Comeback History:**
+
 ```
 Notable Comebacks:
 
@@ -577,9 +779,11 @@ That's discipline.
 ## 🏆 Comeback Leaderboard (Paid Feature)
 
 ### Philosophy
+
 **NOT a game leaderboard. An emotional achievement board.**
 
 We celebrate:
+
 - Resilience, not perfection
 - Recovery, not flawless execution
 - Real human struggle, not fantasy points
@@ -587,6 +791,7 @@ We celebrate:
 ### What We Track (Anonymous)
 
 **Comeback Stories (not scores):**
+
 ```
 Recent Comebacks
 
@@ -612,17 +817,20 @@ User #8834
 ### Categories (Not Rankings)
 
 **"Comeback Stories" Tab:**
+
 - Largest gap closed
 - Most attempts before completion
 - Longest comeback streak
 - Highest comeback ratio
 
 **"Resilience" Tab:**
+
 - Users who completed after 15+ day gaps
 - Users on Attempt #3+
 - Users who never fell more than 3 days behind
 
 **"Just Finished" Tab:**
+
 - Recent completions in last 7 days
 - Shows their path journey graph
 - Anonymous quotes from users
@@ -642,6 +850,7 @@ anonymously to inspire others?
 ```
 
 **If user shares:**
+
 - Story appears in Comeback Leaderboard
 - Completely anonymous (User #XXXX)
 - Shows gap graph + one optional quote
@@ -650,12 +859,14 @@ anonymously to inspire others?
 ### No Points, No Rankings, No Competition
 
 **We DO NOT show:**
+
 - ❌ "Top 10 users this week"
 - ❌ Points or scores
 - ❌ Comparative rankings
 - ❌ "Beat other users" messaging
 
 **We DO show:**
+
 - ✅ "Others have overcome this too"
 - ✅ Real recovery timelines
 - ✅ Honest struggle + success
@@ -666,9 +877,11 @@ anonymously to inspire others?
 ## 💰 Monetization Model
 
 ### Free Tier
+
 **2 Total Paths (Forever)**
 
 Includes:
+
 - Full Shadow features (no crippling)
 - All pre-defined paths
 - Both Regret/Positive modes
@@ -677,6 +890,7 @@ Includes:
 - Live Activities / Persistent notifications
 
 **Does NOT include:**
+
 - Path #3+ (paywall triggers)
 - Custom path builder
 - Comeback Leaderboard
@@ -687,6 +901,7 @@ Includes:
 ### Paid Tier Options
 
 **Option A: $1.99/month subscription**
+
 - Unlimited concurrent paths
 - Custom path builder
 - Full historical archive
@@ -696,6 +911,7 @@ Includes:
 - Unlimited pauses
 
 **Option B: $3.99 one-time per additional path slot**
+
 - Unlock 1 additional path slot (permanent)
 - Can purchase multiple times
 - Example: User buys 3 slots = can run 5 paths total
@@ -705,6 +921,7 @@ Includes:
 ### Paywall Trigger Points
 
 **After completing Path #1 (70%+ completion):**
+
 ```
 🎉 You completed your first path!
 
@@ -719,6 +936,7 @@ You have 1 free path remaining.
 ```
 
 **After using both free paths:**
+
 ```
 You've used both free paths.
 
@@ -735,6 +953,7 @@ To start another path:
 **Soft Paywall for Premium Features:**
 
 When user tries to access Comeback Leaderboard:
+
 ```
 🏆 Comeback Leaderboard
 
@@ -751,6 +970,7 @@ Share your own story anonymously.
 ### Value Justification
 
 **Why users pay $1.99/month:**
+
 - They've already seen it work (completed Path #1)
 - They want to run multiple goals (DSA + Side Projects + Fitness)
 - They want custom paths (their bootcamp's curriculum)
@@ -764,11 +984,13 @@ Share your own story anonymously.
 ## 🎨 UI/UX Principles
 
 ### Design Philosophy
+
 **Serious, not playful. Reflective, not judgmental.**
 
 ### Visual Style
 
 **Color Palette:**
+
 - Shadow: Semi-transparent blue/purple (#6366F1 at 40% opacity)
 - User: Solid primary color (#3B82F6)
 - Gap Growing: Warm orange/red (#F59E0B → #EF4444)
@@ -776,12 +998,14 @@ Share your own story anonymously.
 - Neutral: Grays for background (#F3F4F6, #1F2937)
 
 **Typography:**
+
 - Headers: Bold, clear (SF Pro Display / Inter)
 - Body: Readable, not decorative (SF Pro Text / Inter)
 - Metrics: Tabular numbers, monospace for data
 - Quotes: Serif for emotional weight (Georgia / Charter)
 
 **Iconography:**
+
 - Minimal, functional
 - Shadow represented by ghost icon 👻 or runner 🏃
 - No excessive decorations
@@ -790,6 +1014,7 @@ Share your own story anonymously.
 ### Tone of Voice
 
 **Written Copy Guidelines:**
+
 - Direct and honest (not sugar-coated)
 - Respectful and empowering (not condescending)
 - Factual and specific (not vague motivation)
@@ -809,6 +1034,7 @@ Share your own story anonymously.
 ### No Gamification Aesthetics
 
 **We avoid:**
+
 - Cartoon avatars
 - Fantasy themes (swords, armor, dragons)
 - Excessive animations
@@ -816,6 +1042,7 @@ Share your own story anonymously.
 - Playful sound effects
 
 **We use:**
+
 - Clean data visualization
 - Meaningful progress metrics
 - Subtle transitions
@@ -829,9 +1056,10 @@ Share your own story anonymously.
 ### Core Architecture
 
 **Tech Stack Recommendation:**
+
 - **Mobile:** React Native (cross-platform, faster to market)
 - **Backend:** Firebase (Firestore + Auth + Cloud Functions)
-- **Notifications:** 
+- **Notifications:**
   - iOS: Apple Push Notification Service + Live Activities API
   - Android: Firebase Cloud Messaging + Persistent Notifications
 - **Payments:** RevenueCat or Stripe (subscription management)
@@ -839,6 +1067,7 @@ Share your own story anonymously.
 ### Data Models
 
 **User Profile:**
+
 ```javascript
 {
   userId: string,
@@ -854,6 +1083,7 @@ Share your own story anonymously.
 ```
 
 **Path:**
+
 ```javascript
 {
   pathId: string,
@@ -885,6 +1115,7 @@ Share your own story anonymously.
 ```
 
 **Path Template:**
+
 ```javascript
 {
   templateId: string,
@@ -903,6 +1134,7 @@ Share your own story anonymously.
 ### Shadow Logic
 
 **Timestamp-Based Calculation:**
+
 ```javascript
 function calculateShadowProgress(path) {
   const daysSinceStart = Math.floor(
@@ -926,6 +1158,7 @@ function calculateGap(userDay, shadowDay) {
 ### Notification Engine
 
 **Notification Scheduler:**
+
 ```javascript
 function scheduleNotifications(path, mode) {
   const gap = calculateGap(path.userProgress.currentDay, path.shadowProgress.currentDay);
@@ -940,6 +1173,7 @@ function scheduleNotifications(path, mode) {
 ```
 
 **Live Activity Update (iOS):**
+
 ```swift
 // Update every 15 minutes or on task change
 ActivityAttributes {
@@ -986,6 +1220,7 @@ function canAccessFeature(userId, feature) {
 ### Phase 1: Core Functionality (Weeks 1-3)
 
 **Must-Have:**
+
 - [ ] User authentication (email/Google)
 - [ ] Path selection from 3 pre-defined templates
 - [ ] Shadow Dashboard (side-by-side view)
@@ -996,6 +1231,7 @@ function canAccessFeature(userId, feature) {
 - [ ] Free tier limit (2 paths max)
 
 **Should-Have:**
+
 - [ ] Live Activities (iOS) / Persistent notification (Android)
 - [ ] Regret vs Positive mode toggle
 - [ ] Comeback Progress graph (when gap ≥ 3)
@@ -1003,6 +1239,7 @@ function canAccessFeature(userId, feature) {
 - [ ] Path completion summary
 
 **Nice-to-Have (Later):**
+
 - [ ] Comeback Sprint plans (Crisis mode)
 - [ ] Decision Point modal (15+ days)
 - [ ] Archive Ghost feature
@@ -1031,16 +1268,19 @@ function canAccessFeature(userId, feature) {
 ### Primary Metrics (Product Health)
 
 **User Retention:**
+
 - Day 7 retention: >40% (did Shadow help for first week?)
 - Day 30 retention: >20% (did they complete a path?)
 - Path completion rate: >30% (are people finishing?)
 
 **Engagement:**
+
 - Daily active users / Monthly active users ratio
 - Average check-ins per week
 - Notification open rate: >25%
 
 **Comeback Success:**
+
 - % of users who fall 5+ days behind and recover
 - Average gap closed during comeback periods
 - Users who complete after falling 10+ days behind
@@ -1048,12 +1288,14 @@ function canAccessFeature(userId, feature) {
 ### Secondary Metrics (Business Health)
 
 **Monetization:**
+
 - Free to paid conversion: >10% (after using 2 paths)
 - Monthly recurring revenue
 - Average revenue per user
 - Churn rate: <5% monthly
 
 **Growth:**
+
 - Week-over-week new user growth
 - Referral rate (organic sharing)
 - App Store rating: >4.5 stars
@@ -1061,24 +1303,28 @@ function canAccessFeature(userId, feature) {
 ### Emotional Metrics (Qualitative)
 
 **User Sentiment:**
+
 - "This app made me face myself" - measuring self-awareness impact
 - "I didn't quit this time" - measuring perseverance outcomes
 - "The Shadow didn't judge me" - measuring emotional safety
 - "I finally finished something" - measuring achievement satisfaction
 
 **Sentiment Collection Methods:**
+
 - Post-completion surveys (optional)
 - App Store reviews analysis
 - Support ticket themes
 - Comeback story submissions
 
 **Red Flags to Monitor:**
+
 - Users describing the app as "guilt-inducing" vs. "motivating"
 - Reports of anxiety or negative self-talk
 - Complaints about Shadow being "unrealistic" or "unfair"
 - Users feeling punished rather than challenged
 
 **Positive Signals:**
+
 - Users sharing completion stories organically
 - Requests for additional path types
 - Users returning for second/third paths
@@ -1118,6 +1364,7 @@ function canAccessFeature(userId, feature) {
    - Can switch to Positive Mode instantly
 
 **Copy Review Checklist (Before Deployment):**
+
 - [ ] Does this notification assume bad intent?
 - [ ] Would a struggling person feel worse reading this?
 - [ ] Is there a path forward, or just judgment?
@@ -1129,21 +1376,25 @@ function canAccessFeature(userId, feature) {
 **Scenarios to Avoid:**
 
 ❌ **Eating Disorder Parallel:**
+
 - If users create paths like "30-Day Calorie Restriction"
 - If language mirrors restrictive eating patterns
 - **Solution:** Exclude fitness/diet path templates in MVP. Stick to learning-focused paths only.
 
 ❌ **Toxic Productivity Culture:**
+
 - If users run 5+ concurrent paths (burnout risk)
 - If check-ins happen regularly at 3 AM
 - **Solution:** Paid tier limits concurrent paths to 5 max. Suggest rest if late-night patterns detected.
 
 ❌ **Self-Punishment Tool:**
+
 - If user constantly restarts without completing
 - If user only uses Regret Mode and expresses distress
 - **Solution:** After 3 failed attempts, suggest Positive Mode or path extension. Offer support resource link.
 
 **Monitoring & Intervention:**
+
 ```javascript
 // Backend check (runs weekly)
 function checkUserWellbeing(userId) {
@@ -1168,6 +1419,7 @@ function checkUserWellbeing(userId) {
 **Support Resources Integration:**
 
 If app detects concerning patterns:
+
 ```
 We notice you've restarted several times.
 
@@ -1193,6 +1445,7 @@ You're not failing. You're learning what works.
 **Onboarding Sequence (4 screens):**
 
 #### Screen 1: The Problem
+
 ```
 Why do we fail at learning goals?
 
@@ -1203,6 +1456,7 @@ Because we don't stick with it.
 ```
 
 #### Screen 2: The Shadow
+
 ```
 Meet Your Shadow.
 
@@ -1219,6 +1473,7 @@ That's the point.
 ```
 
 #### Screen 3: The Choice
+
 ```
 Choose your mode:
 
@@ -1236,6 +1491,7 @@ Honest. Persistent. Unforgiving.
 ```
 
 #### Screen 4: Pick Your Path
+
 ```
 Choose your first path:
 
@@ -1254,6 +1510,7 @@ You have 2 free paths.
 ```
 
 **Post-Selection: The Contract**
+
 ```
 Starting: Blind 75 - 14 Day Sprint
 
@@ -1276,6 +1533,7 @@ Can you keep up?
 ### First Check-In Tutorial
 
 After user's first problem completion:
+
 ```
 ✅ You marked "Two Sum" as done.
 
@@ -1295,6 +1553,7 @@ The race has begun.
 ### First Time Falling Behind
 
 When gap reaches 2 days for the first time:
+
 ```
 You're 2 days behind your Shadow.
 
@@ -1314,6 +1573,7 @@ What you do with that truth is up to you.
 ### iOS-Specific
 
 **Live Activities Integration:**
+
 ```swift
 // Lock screen persistent widget
 struct ShadowActivity: ActivityAttributes {
@@ -1328,16 +1588,19 @@ struct ShadowActivity: ActivityAttributes {
 ```
 
 **Dynamic Island:**
+
 - Compact: Shadow day + gap number
 - Expanded: Full current task + your status
 - Tap to open app to check-in
 
 **Widgets:**
+
 - Small: Current gap number + trend arrow
 - Medium: Side-by-side progress bars
 - Large: Gap graph (last 7 days)
 
 **Apple Watch Complications:**
+
 - Circular: Gap number only
 - Rectangular: "Shadow: Day X | You: Day Y"
 - Corner: Gap with up/down arrow
@@ -1345,6 +1608,7 @@ struct ShadowActivity: ActivityAttributes {
 ### Android-Specific
 
 **Persistent Notification:**
+
 ```kotlin
 // Always-on notification
 NotificationCompat.Builder(context, CHANNEL_ID)
@@ -1356,11 +1620,13 @@ NotificationCompat.Builder(context, CHANNEL_ID)
 ```
 
 **Home Screen Widget:**
+
 - 2x2: Current gap + check-in button
 - 4x2: Gap graph + Shadow's current task
 - 4x4: Full dashboard mini-view
 
 **Lock Screen Widget (Android 14+):**
+
 - Quick glance: Gap number
 - Tap to check in without unlocking
 
@@ -1371,18 +1637,21 @@ NotificationCompat.Builder(context, CHANNEL_ID)
 ### Phase 4: Community Features (3-6 months post-launch)
 
 **Accountability Partners (Opt-in):**
+
 - Match with one other user on same path
 - See each other's gap (not individual days)
 - Send pre-written encouragement messages
 - No chat, no social media, just accountability
 
 **Anonymous Comebacks Feed:**
+
 - Real-time feed of comeback moments
 - "User #4521 just closed their gap from 8 to 5 days"
 - "User #1092 completed after falling 12 days behind"
 - Purely inspirational, no competition
 
 **Export & Portfolio:**
+
 - Generate PDF report of completed path
 - Include gap graph, stats, timeline
 - Shareable for resumes/portfolios
@@ -1391,18 +1660,21 @@ NotificationCompat.Builder(context, CHANNEL_ID)
 ### Phase 5: Advanced Shadow Modes (6-12 months)
 
 **Competitive Shadow (Premium):**
+
 - Shadow makes snarky comments when you fall behind
 - More aggressive Regret Mode
 - **Requires:** User must opt-in AND complete one path successfully first
 - **Safety:** Can disable mid-path, has cooldown period before re-enabling
 
 **Supportive Shadow (Premium):**
+
 - Shadow sends encouragement when you're on track
 - Celebrates small wins
 - Softer than Positive Mode
 - For users who respond better to warmth than challenge
 
 **Adaptive Shadow (Premium, Experimental):**
+
 - Shadow slows down if user falls 10+ days behind
 - Creates "catch-up windows"
 - Controversial: breaks core Shadow integrity
@@ -1411,12 +1683,14 @@ NotificationCompat.Builder(context, CHANNEL_ID)
 ### Phase 6: Adjacent Goals (12+ months)
 
 **Expand Beyond DSA:**
+
 - System Design preparation paths
 - Side project completion paths (ship in 30 days)
 - Research paper reading paths
 - Writing/content creation paths
 
 **Custom Path Builder Enhancements:**
+
 - Import from CSV
 - Share path templates with others
 - Path marketplace (community-created paths)
@@ -1431,6 +1705,7 @@ NotificationCompat.Builder(context, CHANNEL_ID)
 **In-App Feedback Points:**
 
 1. **After first week (Day 7):**
+
    ```
    You've been with your Shadow for 7 days.
    
@@ -1438,13 +1713,14 @@ NotificationCompat.Builder(context, CHANNEL_ID)
    
    [ Great! ] [ Struggling ] [ It's complicated ]
    ```
-   
+
    Based on response, ask follow-up:
    - Great → "What's working well?"
    - Struggling → "What feels hard?"
    - Complicated → "Tell us more" (open text)
 
 2. **After path completion:**
+
    ```
    🎉 Path Complete!
    
@@ -1458,6 +1734,7 @@ NotificationCompat.Builder(context, CHANNEL_ID)
    ```
 
 3. **After falling 10+ days behind:**
+
    ```
    You're 10 days behind.
    
@@ -1470,6 +1747,7 @@ NotificationCompat.Builder(context, CHANNEL_ID)
    ```
 
 **Support Ticket Analysis:**
+
 - Weekly review of all support messages
 - Tag themes: "too harsh," "too easy," "bug," "feature request"
 - Prioritize psychological safety issues
@@ -1478,11 +1756,13 @@ NotificationCompat.Builder(context, CHANNEL_ID)
 **A/B Testing Opportunities:**
 
 Test different notification copy styles:
+
 - Version A: "Shadow is at Day 12. You're at Day 8."
 - Version B: "You're 4 days behind. Can you close the gap?"
 - Measure: Notification engagement, next-day check-ins, user sentiment
 
 Test gap visualization:
+
 - Version A: Numerical (4 days behind)
 - Version B: Visual bar (40% behind)
 - Version C: Timeline graph
@@ -1495,26 +1775,31 @@ Test gap visualization:
 ### Pre-Written Notification Templates
 
 **Regret Mode - Activity Start:**
+
 1. "Shadow is starting '{problem_name}' right now. You're {gap} days behind."
 2. "Your Shadow doesn't wait. It's on Day {shadow_day}. You're on Day {user_day}."
 3. "Shadow: {current_task}. You: {gap} days of catching up to do."
 
 **Regret Mode - Gap Growing:**
+
 1. "The gap grew to {gap} days. Shadow doesn't slow down."
 2. "Shadow is pulling ahead. Gap is now {gap} days."
 3. "You fell further behind. Gap: {gap} days. Will you catch up?"
 
 **Positive Mode - Activity Start:**
+
 1. "Shadow is ready for '{problem_name}'. Join them?"
 2. "Next up: {problem_name}. Shadow is waiting for you."
 3. "Shadow: Day {shadow_day}. You can catch up. Start with {next_problem}."
 
 **Positive Mode - Gap Closing:**
+
 1. "Gap closed from {old_gap} to {new_gap} days. You're doing it."
 2. "Progress. You're {gap} days behind (was {old_gap}). Keep going."
 3. "You checked in {streak} days in a row. The gap is shrinking."
 
 **Neutral (Both Modes) - Milestones:**
+
 1. "Shadow reached Day {milestone}. You're at Day {user_day}."
 2. "Halfway point. Shadow: {shadow_progress}. You: {user_progress}."
 3. "Shadow completed {topic} section. You have {remaining} problems left."
@@ -1522,15 +1807,18 @@ Test gap visualization:
 ### In-App Microcopy
 
 **Empty States:**
+
 - No paths yet: "Your Shadow is waiting. Choose a path to begin."
 - Paused path: "Paused until {date}. Your Shadow is resting too."
 - Completed path: "You finished. Your Shadow is proud."
 
 **Error States:**
+
 - Network error: "Can't reach Shadow right now. Your progress is saved."
 - Sync failed: "Shadow is ahead. Reconnect to see current gap."
 
 **Confirmation Dialogs:**
+
 - Delete path: "This will archive your progress. Shadow's record stays. Continue?"
 - Reset path: "You'll start fresh. Old Shadow becomes a Ghost. Sure?"
 - Change mode: "Switching to {mode} Mode. Notifications will change. Okay?"
@@ -1542,6 +1830,7 @@ Test gap visualization:
 ### Launch Criteria (All Must Be True)
 
 **Core Functionality:**
+
 - [ ] User can create account and select a path
 - [ ] Shadow progresses automatically based on time
 - [ ] User can check in on problems
@@ -1552,6 +1841,7 @@ Test gap visualization:
 - [ ] Pause feature works (stops Shadow, stops notifications)
 
 **Quality Standards:**
+
 - [ ] No crashes in critical flows (signup, check-in, path creation)
 - [ ] Notification delivery rate >90%
 - [ ] Gap calculation accuracy 100% (verified by tests)
@@ -1559,19 +1849,22 @@ Test gap visualization:
 - [ ] Android app works on Android 10+ (90% of users)
 
 **Content Quality:**
+
 - [ ] All notification copy reviewed for psychological safety
 - [ ] Regret Mode tested by 10+ beta users (no reports of distress)
 - [ ] Onboarding flow tested (80%+ complete all 4 screens)
 - [ ] At least 3 path templates available (Blind 75, NeetCode 150, Striver SDE)
 
 **Business Readiness:**
+
 - [ ] Stripe/RevenueCat integration works (test purchases successful)
 - [ ] Paywall triggers correctly (after 2 paths)
 - [ ] Privacy policy and terms of service published
 - [ ] App Store / Play Store listings ready
-- [ ] Support email set up (support@disciplinedyou.app)
+- [ ] Support email set up (<support@disciplinedyou.app>)
 
 **Safety & Ethics:**
+
 - [ ] User can disable notifications without losing features
 - [ ] User can delete account and all data
 - [ ] No personally identifiable info in Comeback Leaderboard
