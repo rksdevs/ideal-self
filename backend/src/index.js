@@ -2,6 +2,15 @@ import express from "express";
 import cors from "cors";
 import "dotenv/config";
 
+process.on("uncaughtException", (err) => {
+  console.error("🔥 CRITICAL UNCAUGHT EXCEPTION:", err);
+  process.exit(1);
+});
+
+process.on("unhandledRejection", (reason, promise) => {
+  console.error("🔥 UNHANDLED REJECTION:", reason);
+});
+
 import authRoutes from "./routes/auth.js";
 import pathTemplateRoutes from "./routes/pathTemplate.js";
 import pathRoutes from "./routes/path.js";
