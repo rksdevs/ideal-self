@@ -1,734 +1,751 @@
 # IdealSelf - Technical Architecture
 
-**Target Platform:** Android (MVP)  
-**Deployment:** Hetzner bare-metal server (Docker)  
-**Timeline:** 4-6 weeks to MVP
+**Version:** 2.0  
+**Last Updated:** January 23, 2026  
+**Target Scale:** 100k+ users  
+**Deployment:** Hetzner bare-metal server (Docker)
 
 ---
 
-## Tech Stack
+## 🎯 Architecture Philosophy
 
-### Mobile: React Native + Expo (Android)
+### Core Principles
+
+1. **Server as Source of Truth** - All plan data and progress tracked server-side
+2. **Hybrid Model** - Server canonical + client cached for offline support
+3. **Scalable by Design** - Phased approach: MVP → 10k → 100k+ users
+4. **Security First** - Never trust client data, always validate server-side
+5. **Flexible Data Model** - JSONB for flexibility, normalize when needed
+
+---
+
+## 🏗️ System Architecture
+
+### High-Level Overview
+
+```
+┌─────────────────┐
+│  Mobile App     │
+│  (React Native) │
+│  + Expo         │
+└────────┬────────┘
+         │
+         │ REST API
+         ▼
+┌─────────────────┐
+│  Backend API     │
+│  (Node.js/Express│
+│  + Prisma ORM)   │
+└────────┬────────┘
+         │
+    ┌────┴────┐
+    │         │
+    ▼         ▼
+┌────────┐  ┌──────────┐
+│ Redis  │  │PostgreSQL│
+│ Cache  │  │  16      │
+│        │  │          │
+│Popular │  │JSONB     │
+│Plans   │  │Templates │
+└────────┘  └──────────┘
+```
+
+---
+
+## 📱 Tech Stack
+
+### Mobile: React Native + Expo
 
 **Core Dependencies:**
+
 ```json
 {
   "expo": "~52.0.0",
   "react-native": "0.76.x",
   "expo-notifications": "latest",
-  "react-navigation": "^6.x",
+  "@react-navigation/native": "^6.x",
   "expo-secure-store": "latest",
-  "axios": "^1.x",
-  "recharts-native": "latest"
+  "axios": "^1.x"
 }
 ```
 
-**Build Configuration:**
-```json
-// app.json
-{
-  "expo": {
-    "name": "IdealSelf",
-    "slug": "idealself",
-    "platforms": ["android"],
-    "notification": {
-      "icon": "./assets/notification-icon.png",
-      "color": "#6366F1"
-    },
-    "android": {
-      "package": "com.idealself.app",
-      "adaptiveIcon": {
-        "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#1F2937"
-      }
-    }
-  }
-}
-```
+**Platform Support:**
 
----
+- ✅ Android (Primary)
+- ✅ iOS (Secondary)
+- Platform-specific API URL handling (Android: `10.0.2.2`, iOS: `localhost`)
 
-### Backend: Node.js + Express
+### Backend: Node.js + Express + Prisma
 
-**API Endpoints:**
-```
-POST   /api/auth/signup
-POST   /api/auth/login
-GET    /api/auth/me
+**Core Dependencies:**
 
-GET    /api/paths
-POST   /api/paths
-GET    /api/paths/:id
-PUT    /api/paths/:id
-DELETE /api/paths/:id
-POST   /api/paths/:id/pause
-POST   /api/paths/:id/resume
-
-POST   /api/checkins
-GET    /api/checkins/:pathId
-
-GET    /api/shadow/:pathId/current
-GET    /api/shadow/:pathId/stats
-
-POST   /api/premium/subscribe
-POST   /api/premium/purchase-slot
-POST   /api/webhooks/stripe
-
-GET    /api/notifications/test
-```
-
-**Dependencies:**
 ```json
 {
   "express": "^4.19.0",
-  "pg": "^8.11.0",
+  "@prisma/client": "^7.2.0",
+  "prisma": "^7.2.0",
   "jsonwebtoken": "^9.0.0",
   "bcryptjs": "^2.4.3",
-  "node-cron": "^3.0.0",
-  "expo-server-sdk": "^3.7.0",
-  "stripe": "^14.0.0",
   "dotenv": "^16.4.0",
   "cors": "^2.8.5"
 }
 ```
 
+**API Structure:**
+
+```
+/api
+├── /auth          # Authentication (signup, login)
+├── /templates     # Path templates (GET public, POST/PUT/DELETE admin)
+├── /paths         # User paths (create, get active, check-in)
+└── /health        # Health check
+```
+
+### Database: PostgreSQL 16 + Prisma ORM
+
+**Why PostgreSQL + JSONB:**
+
+- ✅ **Compressed storage** - Efficient for nested plan data
+- ✅ **Queryable** - Can index and query JSON fields
+- ✅ **Versioned** - Easy to track template changes
+- ✅ **Flexible** - Can evolve schema without migrations
+- ✅ **Fast** - Optimized for JSON operations
+- ✅ **Proven at scale** - Used by GitHub, Slack, etc.
+
 ---
 
-### Database: PostgreSQL 16 - We will use Prisma as the ORM
+## 🗄️ Database Schema
 
-**Schema:**
+### Core Tables
+
+```prisma
+// Users
+model User {
+  id              String   @id @default(uuid())
+  email           String   @unique
+  passwordHash    String   @map("password_hash")
+  role            UserRole @default(USER)
+  isPremium       Boolean  @default(false) @map("is_premium")
+  preferredMode   String   @default("positive") @map("preferred_mode")
+  ghostRunnerName String   @default("Ghost Runner") @map("ghost_runner_name")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+  
+  paths           Path[]
+  pushTokens      PushToken[]
+}
+
+// Path Templates (Pre-defined and Custom)
+model PathTemplate {
+  id          String  @id
+  name        String
+  description String?
+  pathLevel   String  @map("path_level") // 'basic', 'intermediate', 'advanced', 'custom'
+  isCustom    Boolean @default(false) @map("is_custom")
+  version     Int     @default(1)
+  totalDays   Int?    @map("total_days")
+  dailyHours  Float?  @map("daily_hours")
+  
+  // Single JSONB field containing full template structure
+  templateData Json   @map("template_data")
+  
+  // Legacy fields (deprecated)
+  problems     Json?
+  schedule     Json?
+  
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+  
+  @@index([pathLevel])
+  @@index([isCustom])
+}
+
+// User Paths
+model Path {
+  id            String    @id @default(uuid())
+  userId        String    @map("user_id")
+  templateId    String    @map("template_id")
+  customName    String?   @map("custom_name")
+  pathType      PathType  @default(LEARNER) @map("path_type")
+  dailyHours    Float     @map("daily_hours")
+  daysPerWeek   Int       @default(7) @map("days_per_week")
+  startDate     DateTime  @map("start_date")
+  status        String    @default("active") // 'active', 'paused', 'completed', 'archived'
+  pausedUntil   DateTime? @map("paused_until")
+  pausedAtDay   Int?      @map("paused_at_day")
+  currentDay    Int       @default(0) @map("current_day")
+  totalDays     Int       @map("total_days")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+  
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  checkins      Checkin[]
+  stats         PathStats?
+  
+  @@index([userId])
+  @@index([status])
+}
+
+// Check-ins (Task Completions)
+model Checkin {
+  id          String   @id @default(uuid())
+  pathId      String   @map("path_id")
+  problemId   String   @map("problem_id")
+  dayNumber   Int      @map("day_number")
+  completedAt DateTime @default(now()) @map("completed_at")
+  
+  path        Path     @relation(fields: [pathId], references: [id], onDelete: Cascade)
+  
+  @@index([pathId])
+  @@index([pathId, dayNumber])
+}
+
+// Path Statistics
+model PathStats {
+  pathId            String   @id @map("path_id")
+  largestGap        Int      @default(0) @map("largest_gap")
+  largestComeback    Int      @default(0) @map("largest_comeback")
+  daysClosingGap     Int      @default(0) @map("days_closing_gap")
+  daysFallingBehind  Int      @default(0) @map("days_falling_behind")
+  comebackCount      Int      @default(0) @map("comeback_count")
+  updatedAt          DateTime @updatedAt @map("updated_at")
+  
+  path               Path     @relation(fields: [pathId], references: [id], onDelete: Cascade)
+}
+
+// Push Tokens (for notifications)
+model PushToken {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  token     String   @unique
+  platform  String
+  createdAt DateTime @default(now()) @map("created_at")
+  
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@index([userId])
+}
+```
+
+### Template Data Structure (JSONB)
+
+The `templateData` field in `PathTemplate` follows this schema:
+
+```typescript
+interface TemplateData {
+  type: 'predefined' | 'custom';
+  version: string;
+  meta: {
+    platform?: string;
+    defaultLanguage?: string;
+    targetRole?: string;
+    source?: string;
+  };
+  difficultyPresets?: {
+    [hoursPerDay: string]: {
+      label: string;
+      conceptDepth: 'light' | 'medium' | 'deep';
+      internals: boolean;
+      leetcodeCountMultiplier: number;
+      practiceWeight: number;
+    };
+  };
+  topicLibrary?: {
+    [topicName: string]: {
+      priority?: 'mandatory' | 'optional';
+      concepts?: string[];
+      internals?: string[];
+      jsSyntax?: string[];
+      leetcode?: string[];
+      practice?: string[];
+    };
+  };
+  plans?: {
+    [duration: string]: {
+      structure: {
+        [day: string]: string[]; // Array of topic names
+      };
+    };
+  };
+}
+```
+
+**See:** `backend/docs/PATH_TEMPLATE_JSON_SCHEMA.md` for full schema documentation.
+
+---
+
+## 🚀 Scaling Strategy (Phased Approach)
+
+### Phase 1: MVP (Current → 10k users)
+
+**Architecture:**
+
+```
+Mobile App → Express API → PostgreSQL (JSONB) → Redis Cache
+```
+
+**Key Decisions:**
+
+- ✅ Store plan templates as JSONB in `path_templates`
+- ✅ Generate plans on-demand from templates
+- ✅ Cache popular combinations in Redis
+- ✅ Store user's final plan snapshot in `paths` table
+- ✅ Stateless plan generation API
+
+**Why This Works:**
+
+- Simple to implement and maintain
+- JSONB is queryable (can find plans by topic, difficulty)
+- Flexible for custom plans
+- Easy to cache in Redis
+- Can normalize later if needed
+
+**Performance:**
+
+- Plan generation: <100ms (cached) or <500ms (uncached)
+- Database queries: <50ms with proper indexes
+- API response time: <200ms average
+
+### Phase 2: Scale (10k → 100k users)
+
+**Additions:**
+
+- Topic library table (if analytics show need)
+- Plan analytics table
+- Recommendation engine
+- A/B testing framework
+- Connection pooling optimization
+- Read replicas for PostgreSQL
+
+**Keep:**
+
+- JSONB for flexibility
+- Redis caching
+- Stateless generation
+
+**Performance Targets:**
+
+- Plan generation: <50ms (99% cached)
+- Database queries: <30ms
+- API response time: <150ms average
+- Support 1000+ concurrent users
+
+### Phase 3: Enterprise (100k+ users)
+
+**Consider:**
+
+- Full normalization if query patterns demand it
+- Microservices for plan generation
+- CDN for plan templates
+- Advanced recommendation ML
+- Horizontal scaling (multiple API servers)
+- Database sharding if needed
+
+**Performance Targets:**
+
+- Plan generation: <30ms
+- Database queries: <20ms
+- API response time: <100ms average
+- Support 10,000+ concurrent users
+
+---
+
+## 🔐 Security Architecture
+
+### Authentication & Authorization
+
+**Current MVP Status:** ⚠️ **Half-Baked**
+
+- Backend has JWT auth endpoints (`/api/auth/signup`, `/api/auth/login`)
+- Mobile app uses auto-generated `userId` stored in `expo-secure-store`
+- Auth middleware commented out for MVP testing
+- **TODO:** Implement full auth flow in mobile app
+
+**Future Implementation:**
+
+- JWT tokens with 7-day expiration
+- Refresh token mechanism
+- Role-based access control (USER, ADMIN)
+- OAuth integration (Google, Apple)
+
+### Data Validation
+
+**Server-Side Validation (Critical):**
+
+1. **Never trust client plan JSON**
+   - Always regenerate on server
+   - Validate all progress updates
+   - Recompute stats server-side
+
+2. **Custom Plan Validation**
+   - Sanitize user input
+   - Validate structure
+   - Check topic references exist
+   - Enforce time limits
+   - Prevent JSONB injection attacks
+
+3. **Progress Validation**
+   - Check day number is valid
+   - Verify problem IDs exist
+   - Prevent time travel (future check-ins)
+   - Rate limiting on check-ins
+
+### Input Security
+
+**Custom Path Builder Security:**
+
+- ✅ **No free-text input** - Users can ONLY select from server-provided lists
+- ✅ All topics, problems, concepts come from validated database
+- ✅ Prevents JSONB injection attacks
+- ✅ Server-side validation before saving
+- ✅ Ensures data integrity and consistency
+
+**Predefined Lists (Future):**
+
 ```sql
--- Users
-CREATE TABLE users (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  email VARCHAR(255) UNIQUE NOT NULL,
-  password_hash VARCHAR(255) NOT NULL,
-  is_premium BOOLEAN DEFAULT false,
-  preferred_mode VARCHAR(10) DEFAULT 'positive',
-  notification_time TIME DEFAULT '20:00:00',
-  ghost_runner_name VARCHAR(50) DEFAULT 'Ghost Runner',
-  created_at TIMESTAMP DEFAULT NOW(),
-  updated_at TIMESTAMP DEFAULT NOW()
-);
-
-CREATE INDEX idx_users_email ON users(email);
-
--- Paths
-CREATE TABLE paths (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id UUID REFERENCES users(id) ON DELETE CASCADE,
-  template_id VARCHAR(50) NOT NULL,
-  custom_name VARCHAR(100),
-  start_date TIMESTAMP NOT NULL,
-  status VARCHAR(20) DEFAULT 'active',
-  paused_until TIMESTAMP NULL,
-  paused_at_day INTEGER NULL,
-  current_day INTEGER DEFAULT 0,
-  total_days INTEGER NOT NULL,
-  created_at TIMESTAMP DEFAULT NOW(),
-  updated_at TIMESTAMP DEFAULT NOW()
-);
-
-CREATE INDEX idx_paths_user ON paths(user_id);
-CREATE INDEX idx_paths_status ON paths(status);
-
--- Check-ins
-CREATE TABLE checkins (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  path_id UUID REFERENCES paths(id) ON DELETE CASCADE,
-  problem_id VARCHAR(100) NOT NULL,
-  day_number INTEGER NOT NULL,
-  completed_at TIMESTAMP DEFAULT NOW()
-);
-
-CREATE INDEX idx_checkins_path ON checkins(path_id);
-CREATE INDEX idx_checkins_day ON checkins(path_id, day_number);
-
--- Path Statistics
-CREATE TABLE path_stats (
-  path_id UUID PRIMARY KEY REFERENCES paths(id) ON DELETE CASCADE,
-  largest_gap INTEGER DEFAULT 0,
-  largest_comeback INTEGER DEFAULT 0,
-  days_closing_gap INTEGER DEFAULT 0,
-  days_falling_behind INTEGER DEFAULT 0,
-  comeback_count INTEGER DEFAULT 0,
-  updated_at TIMESTAMP DEFAULT NOW()
-);
-
--- Push Tokens
-CREATE TABLE push_tokens (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id UUID REFERENCES users(id) ON DELETE CASCADE,
-  token VARCHAR(500) NOT NULL UNIQUE,
-  platform VARCHAR(10) NOT NULL,
-  created_at TIMESTAMP DEFAULT NOW()
-);
-
-CREATE INDEX idx_push_tokens_user ON push_tokens(user_id);
-
--- Path Templates (seed data)
-CREATE TABLE path_templates (
+-- Topics Library
+CREATE TABLE topics_library (
   id VARCHAR(50) PRIMARY KEY,
   name VARCHAR(100) NOT NULL,
-  description TEXT,
-  total_days INTEGER NOT NULL,
-  daily_hours DECIMAL(3,1) NOT NULL,
-  problems JSONB NOT NULL,
-  schedule JSONB NOT NULL
+  category VARCHAR(50),
+  difficulty VARCHAR(20),
+  is_active BOOLEAN DEFAULT true
 );
 
--- Comeback Stories (Premium feature)
-CREATE TABLE comeback_stories (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_number INTEGER UNIQUE NOT NULL,
-  path_template VARCHAR(50) NOT NULL,
-  largest_gap INTEGER NOT NULL,
-  days_to_close INTEGER NOT NULL,
-  total_days INTEGER NOT NULL,
-  quote TEXT,
-  created_at TIMESTAMP DEFAULT NOW()
+-- LeetCode Problems Library
+CREATE TABLE leetcode_problems (
+  id VARCHAR(50) PRIMARY KEY, -- LeetCode slug
+  title VARCHAR(200) NOT NULL,
+  difficulty VARCHAR(20) NOT NULL,
+  topic_id VARCHAR(50) REFERENCES topics_library(id),
+  is_validated BOOLEAN DEFAULT true
 );
-
-CREATE INDEX idx_stories_gap ON comeback_stories(largest_gap DESC);
 ```
 
 ---
 
-### Notifications: Expo Push + Persistent Notifications
+## 📊 Custom Path & Race Mode Architecture
 
-**Backend Service:**
-```javascript
-// services/notificationService.js
-const { Expo } = require('expo-server-sdk');
-const expo = new Expo();
+### Custom Path Builder
 
-class NotificationService {
-  async sendShadowUpdate(userId, pathId) {
-    const tokens = await this.getTokens(userId);
-    const shadowState = await this.getShadowState(pathId);
-    const user = await this.getUser(userId);
-    
-    const message = this.buildMessage(shadowState, user.preferred_mode);
-    
-    await this.send(tokens, message, { pathId });
-  }
+**Flow:**
+
+1. User creates custom path (Premium feature)
+2. Multi-step form: Basic info → Task selection → Review → Save
+3. Tasks selected from predefined lists only (no free text)
+4. Server validates and sanitizes before saving
+5. Saved to `PathTemplate` with `isCustom: true`
+
+**Database:**
+
+- Custom paths stored in `path_templates` table
+- `isCustom: true` flag
+- `templateData` JSONB contains validated plan structure
+- Creator tracked via `creator_user_id` (future)
+
+### Race Mode (1v1 or Group Competition)
+
+**Core Concept:**
+
+- Multiple users share a custom path
+- Each user has independent Shadow (based on their start date)
+- Real-time progress comparison
+- Leaderboard showing all participants
+
+**Database Schema (Future):**
+
+```prisma
+model Race {
+  id          String   @id @default(uuid())
+  pathId      String   @map("path_id") // Custom path template ID
+  shareCode   String   @unique @map("share_code") // e.g., "ABC123"
+  visibility  String   @default("private") // 'private', 'public', 'unlisted'
+  maxParticipants Int  @default(10) @map("max_participants")
+  createdAt   DateTime @default(now()) @map("created_at")
   
-  buildMessage(state, mode) {
-    const { shadowDay, userDay, gap, currentTask } = state;
-    
-    if (mode === 'regret') {
-      return `Your ${state.ghostName} is on Day ${shadowDay}. You're on Day ${userDay}. Gap: ${gap} days.`;
-    } else {
-      return `${state.ghostName} is ready for "${currentTask}". Join them?`;
-    }
-  }
+  participants RaceParticipant[]
+}
+
+model RaceParticipant {
+  id          String   @id @default(uuid())
+  raceId      String   @map("race_id")
+  userId      String   @map("user_id")
+  pathId      String   @map("path_id") // User's path instance
+  isAnonymous Boolean  @default(false) @map("is_anonymous")
+  joinedAt    DateTime @default(now()) @map("joined_at")
   
-  async send(tokens, body, data) {
-    const messages = tokens.map(token => ({
-      to: token,
-      sound: 'default',
-      title: 'IdealSelf',
-      body,
-      data,
-      priority: 'high',
-      channelId: 'shadow-updates'
-    }));
-    
-    const chunks = expo.chunkPushNotifications(messages);
-    for (const chunk of chunks) {
-      await expo.sendPushNotificationsAsync(chunk);
-    }
-  }
+  race        Race     @relation(fields: [raceId], references: [id])
+  user        User     @relation(fields: [userId], references: [id])
+  path        Path     @relation(fields: [pathId], references: [id])
+  
+  @@unique([raceId, userId])
+  @@index([raceId])
 }
 ```
 
-**Android Persistent Notification:**
-```javascript
-// mobile/services/persistentNotification.js
-import * as Notifications from 'expo-notifications';
+**Validation in Race Mode:**
 
-export async function startPersistentNotification(shadowState) {
-  await Notifications.setNotificationChannelAsync('shadow-persistent', {
-    name: 'Shadow Updates',
-    importance: Notifications.AndroidImportance.LOW,
-    lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
-  });
-  
-  await Notifications.scheduleNotificationAsync({
-    content: {
-      title: `${shadowState.ghostName}: Day ${shadowState.shadowDay}`,
-      body: `You: Day ${shadowState.userDay} • ${shadowState.gap} days behind`,
-      data: { persistent: true },
-      sticky: true,
-    },
-    trigger: null, // Show immediately
-  });
-}
+- All task completions validated server-side
+- Progress updates verified against plan structure
+- Prevents time manipulation
+- Prevents fake check-ins
+- Ensures fair competition
 
-export async function updatePersistentNotification(shadowState) {
-  // Update every 15 minutes via background task
-  await startPersistentNotification(shadowState);
-}
+**Validation Methods (TBD):**
+
+- Screenshot upload verification
+- Code submission with automated testing
+- Time-based validation (minimum time spent)
+- Peer review system
+- Combination of above methods
+
+---
+
+## 🔄 Data Flow
+
+### Plan Generation Flow
+
+```
+1. User selects: pathLevel, days, hoursPerDay
+   ↓
+2. Mobile app calls: POST /api/paths
+   ↓
+3. Backend checks Redis cache for: {pathLevel}-{days}-{hoursPerDay}
+   ↓
+4a. If cached: Return cached plan
+4b. If not cached:
+    - Fetch template from PostgreSQL
+    - Generate plan using planGenerator
+    - Cache in Redis (TTL: 24 hours)
+    - Return plan
+   ↓
+5. Backend creates Path record
+   ↓
+6. Return path data to mobile app
+```
+
+### Check-In Flow
+
+```
+1. User marks task as done
+   ↓
+2. Mobile app calls: POST /api/paths/:pathId/checkin
+   Body: { taskId, dayNumber }
+   ↓
+3. Backend validates:
+   - Path exists and belongs to user
+   - Day number is valid
+   - Task ID exists in template
+   ↓
+4. Backend creates/updates Checkin record
+   ↓
+5. Backend updates Path.currentDay if needed
+   ↓
+6. Backend recalculates gap and updates PathStats
+   ↓
+7. Return updated path data
+```
+
+### Shadow Progress Calculation
+
+```
+Shadow Day = floor((Current Date - Start Date) / 1 day) + 1
+
+If path is paused:
+  Shadow Day = pausedAtDay (frozen)
+
+Gap = Shadow Day - User Current Day
+  Positive = user is behind
+  Negative = user is ahead
 ```
 
 ---
 
-### Payments: Stripe
+## 🚢 Deployment Architecture
 
-**Configuration:**
-```javascript
-// backend/services/stripe.js
-const stripe = require('stripe')(process.env.STRIPE_SECRET_KEY);
-
-const PRICES = {
-  subscription: 'price_monthly_199', // $1.99/month
-  pathSlot: 'price_onetime_399'      // $3.99 one-time
-};
-
-async function createSubscription(userId, email) {
-  const customer = await stripe.customers.create({
-    email,
-    metadata: { userId }
-  });
-  
-  const session = await stripe.checkout.sessions.create({
-    customer: customer.id,
-    payment_method_types: ['card'],
-    line_items: [{ price: PRICES.subscription, quantity: 1 }],
-    mode: 'subscription',
-    success_url: 'idealself://premium/success',
-    cancel_url: 'idealself://premium/cancel'
-  });
-  
-  return session.url;
-}
-
-async function purchasePathSlot(userId, email) {
-  const session = await stripe.checkout.sessions.create({
-    customer_email: email,
-    payment_method_types: ['card'],
-    line_items: [{ price: PRICES.pathSlot, quantity: 1 }],
-    mode: 'payment',
-    success_url: 'idealself://premium/success',
-    cancel_url: 'idealself://premium/cancel',
-    metadata: { userId, type: 'path_slot' }
-  });
-  
-  return session.url;
-}
-```
-
-**Webhook Handler:**
-```javascript
-// backend/routes/webhooks.js
-app.post('/webhooks/stripe', express.raw({ type: 'application/json' }), async (req, res) => {
-  const sig = req.headers['stripe-signature'];
-  const event = stripe.webhooks.constructEvent(req.body, sig, process.env.STRIPE_WEBHOOK_SECRET);
-  
-  switch (event.type) {
-    case 'checkout.session.completed':
-      const session = event.data.object;
-      if (session.mode === 'subscription') {
-        await db.query('UPDATE users SET is_premium = true WHERE id = $1', [session.metadata.userId]);
-      }
-      break;
-      
-    case 'customer.subscription.deleted':
-      await db.query('UPDATE users SET is_premium = false WHERE customer_id = $1', [event.data.object.customer]);
-      break;
-  }
-  
-  res.json({ received: true });
-});
-```
-
----
-
-### Cron Jobs: node-cron
-
-```javascript
-// cron/jobs.js
-const cron = require('node-cron');
-
-// Shadow state updates - every 15 minutes
-cron.schedule('*/15 * * * *', async () => {
-  const activePaths = await db.query(
-    "SELECT * FROM paths WHERE status = 'active'"
-  );
-  
-  for (const path of activePaths.rows) {
-    const shadowDay = calculateShadowDay(path.start_date);
-    const gap = shadowDay - path.current_day;
-    
-    // Update persistent notification
-    await updatePersistentNotification(path.user_id, {
-      shadowDay,
-      userDay: path.current_day,
-      gap,
-      currentTask: getCurrentTask(path.template_id, shadowDay)
-    });
-  }
-});
-
-// Daily notifications - at user's preferred time
-cron.schedule('0 * * * *', async () => {
-  const currentHour = new Date().getHours();
-  const users = await db.query(
-    'SELECT * FROM users WHERE EXTRACT(HOUR FROM notification_time) = $1',
-    [currentHour]
-  );
-  
-  for (const user of users.rows) {
-    await sendDailyReminder(user.id);
-  }
-});
-
-// Gap threshold alerts
-cron.schedule('0 9 * * *', async () => {
-  const paths = await getPathsAtThreshold(); // Gap = 3, 5, 7, 10, 14
-  
-  for (const path of paths) {
-    await sendGapAlert(path);
-  }
-});
-
-function calculateShadowDay(startDate) {
-  const now = new Date();
-  const start = new Date(startDate);
-  const diffTime = Math.abs(now - start);
-  const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
-  return diffDays + 1;
-}
-```
-
----
-
-## Deployment
-
-### Docker Compose
+### Docker Compose Setup
 
 ```yaml
-# docker-compose.yml
 version: '3.8'
 
 services:
   postgres:
     image: postgres:16-alpine
-    container_name: idealself_db
     environment:
       POSTGRES_DB: idealself
       POSTGRES_USER: idealself_user
       POSTGRES_PASSWORD: ${DB_PASSWORD}
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
     ports:
       - "5432:5432"
-    networks:
-      - idealself_network
     restart: unless-stopped
 
   backend:
     build: ./backend
-    container_name: idealself_api
     ports:
       - "3001:3001"
     environment:
       NODE_ENV: production
-      PORT: 3001
       DATABASE_URL: postgresql://idealself_user:${DB_PASSWORD}@postgres:5432/idealself
       JWT_SECRET: ${JWT_SECRET}
-      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY}
-      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET}
-      EXPO_ACCESS_TOKEN: ${EXPO_ACCESS_TOKEN}
     depends_on:
       - postgres
-    networks:
-      - idealself_network
     restart: unless-stopped
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:3001/health"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
 
-  nginx:
-    image: nginx:alpine
-    container_name: idealself_nginx
+  redis:
+    image: redis:7-alpine
     ports:
-      - "80:80"
-      - "443:443"
+      - "6379:6379"
     volumes:
-      - ./nginx/nginx.conf:/etc/nginx/nginx.conf
-      - ./nginx/ssl:/etc/nginx/ssl
-      - /etc/letsencrypt:/etc/letsencrypt:ro
-    depends_on:
-      - backend
-    networks:
-      - idealself_network
+      - redis_data:/data
     restart: unless-stopped
 
 volumes:
   postgres_data:
-
-networks:
-  idealself_network:
-    driver: bridge
+  redis_data:
 ```
 
-### Nginx Configuration
-
-```nginx
-# nginx/nginx.conf
-upstream backend {
-    server backend:3001;
-}
-
-server {
-    listen 80;
-    server_name api.idealself.app;
-    return 301 https://$server_name$request_uri;
-}
-
-server {
-    listen 443 ssl http2;
-    server_name api.idealself.app;
-
-    ssl_certificate /etc/letsencrypt/live/api.idealself.app/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/api.idealself.app/privkey.pem;
-
-    ssl_protocols TLSv1.2 TLSv1.3;
-    ssl_ciphers HIGH:!aNULL:!MD5;
-
-    location / {
-        proxy_pass http://backend;
-        proxy_http_version 1.1;
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection 'upgrade';
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-        proxy_cache_bypass $http_upgrade;
-    }
-
-    location /webhooks/stripe {
-        proxy_pass http://backend;
-        proxy_set_header Content-Type application/json;
-        client_max_body_size 1m;
-    }
-}
-```
-
-### Backend Dockerfile
-
-```dockerfile
-# backend/Dockerfile
-FROM node:20-alpine
-
-WORKDIR /app
-
-COPY package*.json ./
-RUN npm ci --only=production
-
-COPY . .
-
-EXPOSE 3001
-
-CMD ["node", "server.js"]
-```
-
----
-
-## Project Structure
-
-```
-idealself/
-├── mobile/                     # React Native (Expo)
-│   ├── src/
-│   │   ├── screens/
-│   │   │   ├── OnboardingScreen.tsx
-│   │   │   ├── DashboardScreen.tsx
-│   │   │   ├── PathSelectionScreen.tsx
-│   │   │   ├── CheckInScreen.tsx
-│   │   │   └── SettingsScreen.tsx
-│   │   ├── components/
-│   │   │   ├── ShadowComparison.tsx
-│   │   │   ├── GapGraph.tsx
-│   │   │   ├── CheckInButton.tsx
-│   │   │   ├── GhostRunnerAvatar.tsx
-│   │   │   └── ComebackProgress.tsx
-│   │   ├── navigation/
-│   │   │   └── AppNavigator.tsx
-│   │   ├── services/
-│   │   │   ├── api.ts
-│   │   │   ├── auth.ts
-│   │   │   └── notifications.ts
-│   │   ├── utils/
-│   │   │   ├── shadowCalculator.ts
-│   │   │   └── dateHelpers.ts
-│   │   └── App.tsx
-│   ├── app.json
-│   └── package.json
-│
-├── backend/
-│   ├── src/
-│   │   ├── routes/
-│   │   │   ├── auth.js
-│   │   │   ├── paths.js
-│   │   │   ├── checkins.js
-│   │   │   ├── shadow.js
-│   │   │   ├── premium.js
-│   │   │   └── webhooks.js
-│   │   ├── services/
-│   │   │   ├── notificationService.js
-│   │   │   ├── shadowCalculator.js
-│   │   │   ├── statsCalculator.js
-│   │   │   └── stripeService.js
-│   │   ├── cron/
-│   │   │   └── jobs.js
-│   │   ├── middleware/
-│   │   │   ├── auth.js
-│   │   │   └── premium.js
-│   │   ├── db/
-│   │   │   ├── index.js
-│   │   │   └── queries.js
-│   │   └── utils/
-│   │       └── helpers.js
-│   ├── Dockerfile
-│   ├── package.json
-│   └── server.js
-│
-├── docker-compose.yml
-├── nginx/
-│   └── nginx.conf
-├── init.sql
-└── .env.example
-```
-
----
-
-## Environment Variables
+### Environment Variables
 
 ```bash
-# .env
 # Database
 DB_PASSWORD=your_secure_password
+DATABASE_URL=postgresql://idealself_user:${DB_PASSWORD}@localhost:5432/idealself
 
 # Backend
 NODE_ENV=production
 PORT=3001
 JWT_SECRET=your_jwt_secret_min_32_chars
 
-# Stripe
+# Redis (Phase 2+)
+REDIS_URL=redis://localhost:6379
+
+# Stripe (Future)
 STRIPE_SECRET_KEY=sk_live_...
 STRIPE_WEBHOOK_SECRET=whsec_...
 
-# Expo
+# Expo (Future)
 EXPO_ACCESS_TOKEN=your_expo_token
-
-# Domain
-API_DOMAIN=api.idealself.app
 ```
 
 ---
 
-## Development Timeline
+## 📈 Performance Optimization
 
-### Week 1: Backend Foundation
-- Docker setup on Hetzner
-- PostgreSQL schema
-- Auth system (JWT)
-- Path CRUD endpoints
-- Shadow calculation logic
+### Caching Strategy
 
-### Week 2: Mobile Foundation
-- Expo setup (Android only)
-- Navigation structure
-- Onboarding flow
-- Dashboard UI
-- API integration
+**Redis Cache Keys:**
 
-### Week 3: Core Features
-- Check-in system
-- Gap calculation
-- Notification setup
-- Cron jobs
-- Mode toggle
+```
+plan:{pathLevel}:{days}:{hoursPerDay} → Generated plan JSON
+template:{templateId} → Template data (TTL: 1 hour)
+user:{userId}:activePath → Active path data (TTL: 5 minutes)
+```
 
-### Week 4: Notifications & Stats
-- Persistent notifications
-- Gap graph
-- Comeback tracking
-- Path completion
+**Cache Invalidation:**
 
-### Week 5: Monetization
-- Stripe integration
-- Paywall screens
-- Premium features
-- Webhook handling
+- Plan cache: 24 hours TTL (templates rarely change)
+- Template cache: 1 hour TTL (invalidate on template update)
+- User path cache: 5 minutes TTL (invalidate on check-in)
 
-### Week 6: Testing & Polish
-- Self-testing
-- Bug fixes
-- Performance optimization
-- Play Store submission
+### Database Optimization
+
+**Indexes:**
+
+- `users.email` (unique)
+- `paths.user_id`
+- `paths.status`
+- `checkins.path_id`
+- `checkins.path_id, day_number` (composite)
+- `path_templates.path_level`
+- `path_templates.is_custom`
+
+**Query Optimization:**
+
+- Use `include` in Prisma for eager loading
+- Limit result sets with pagination
+- Use database views for complex queries (future)
+
+### API Optimization
+
+**Response Times (Targets):**
+
+- Health check: <10ms
+- Template fetch: <50ms
+- Path creation: <200ms
+- Check-in: <100ms
+- Active path fetch: <50ms
 
 ---
 
-## Deployment Commands
+## 🔮 Future Enhancements
 
-```bash
-# Initial setup on Hetzner
-ssh root@your-server
-mkdir -p /opt/idealself
-cd /opt/idealself
+### Phase 2+ Features
 
-# Upload files
-scp -r . root@your-server:/opt/idealself/
+1. **Notification System**
+   - Expo Push Notifications
+   - iOS Live Activities
+   - Android Persistent Notifications
+   - Cron jobs for scheduled notifications
 
-# Start services
-docker-compose up -d
+2. **Analytics & Monitoring**
+   - Error tracking (Sentry)
+   - Performance monitoring
+   - User analytics
+   - Plan effectiveness tracking
 
-# View logs
-docker-compose logs -f backend
+3. **Advanced Features**
+   - Custom path builder
+   - Race mode
+   - Comeback leaderboard
+   - Export progress reports
 
-# Database migrations
-docker-compose exec postgres psql -U idealself_user -d idealself -f /path/to/migration.sql
-
-# Restart services
-docker-compose restart backend
-
-# Backup database
-docker-compose exec postgres pg_dump -U idealself_user idealself > backup_$(date +%Y%m%d).sql
-```
-
----
-
-## Monitoring
-
-```bash
-# Check service health
-curl https://api.idealself.app/health
-
-# Database connection pool
-docker-compose exec postgres psql -U idealself_user -d idealself -c "SELECT * FROM pg_stat_activity;"
-
-# Container stats
-docker stats
-
-# Logs
-docker-compose logs -f --tail=100 backend
-```
+4. **Infrastructure**
+   - CDN for static assets
+   - Load balancing
+   - Database read replicas
+   - Automated backups
 
 ---
 
-## Backup Strategy
+## 📝 Development Guidelines
 
-```bash
-# Daily automated backup (cron on host)
-0 2 * * * docker-compose exec postgres pg_dump -U idealself_user idealself | gzip > /backups/idealself_$(date +\%Y\%m\%d).sql.gz
+### Code Organization
 
-# Keep last 30 days
-find /backups -name "idealself_*.sql.gz" -mtime +30 -delete
 ```
+backend/
+├── src/
+│   ├── controllers/    # Request handlers
+│   ├── routes/         # API routes
+│   ├── services/       # Business logic
+│   ├── middleware/     # Auth, validation, etc.
+│   ├── lib/            # Prisma client, utilities
+│   └── scripts/       # Seed scripts, migrations
+├── prisma/
+│   ├── schema.prisma   # Database schema
+│   └── migrations/     # Migration files
+└── docs/               # Documentation
+
+mobile/
+├── src/
+│   ├── screens/        # React Native screens
+│   ├── components/     # Reusable components
+│   ├── services/       # API service layer
+│   ├── utils/          # Helper functions
+│   └── theme/          # Styling constants
+```
+
+### Best Practices
+
+1. **Always validate server-side** - Never trust client data
+2. **Use TypeScript** - Type safety in mobile app
+3. **Error handling** - Proper error messages and logging
+4. **Database migrations** - Always use Prisma migrations
+5. **Environment variables** - Never commit secrets
+6. **Code reviews** - Review all changes before merge
+
+---
+
+**Last Updated:** January 23, 2026  
+**Maintained By:** Development Team
