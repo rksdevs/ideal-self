@@ -3,14 +3,18 @@ import nodemailer from "nodemailer";
 // Create Transporter (Gmail)
 // Requires App Password if 2FA is on (Recommended)
 const transporter = nodemailer.createTransport({
-  service: "gmail",
+  host: "smtp.gmail.com",
+  port: 587,
+  secure: false, // Must be false for port 587
   auth: {
     user: process.env.GMAIL_USER,
     pass: process.env.GMAIL_PASS, // App Password, not login password
   },
-  connectionTimeout: 5000, // 5 seconds
-  greetingTimeout: 5000,
-  socketTimeout: 5000,
+  connectionTimeout: 10000, // 10 seconds
+  greetingTimeout: 10000,
+  socketTimeout: 10000,
+  debug: true, // Temporary debug logging
+  logger: true, // Temporary logging to console
 });
 
 /**
