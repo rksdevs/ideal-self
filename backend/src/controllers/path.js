@@ -6,8 +6,15 @@ import prisma from "../lib/prisma.js";
  */
 export const createPath = async (req, res) => {
   try {
-    const { userId, templateId, startDate, dailyHours, totalDays, pathLevel } =
-      req.body;
+    const {
+      userId,
+      templateId,
+      startDate,
+      dailyHours,
+      totalDays,
+      pathLevel,
+      ghostRunnerName,
+    } = req.body;
 
     // Validation
     if (!userId || !templateId || !startDate) {
@@ -44,7 +51,7 @@ export const createPath = async (req, res) => {
             role: "USER",
             isPremium: false,
             preferredMode: "positive",
-            ghostRunnerName: "Ghost Runner",
+            ghostRunnerName: ghostRunnerName || "Ghost Runner",
           },
         });
         console.log(`[MVP] Auto-created user: ${userId}`);
@@ -69,6 +76,12 @@ export const createPath = async (req, res) => {
             .json({ error: "Failed to create user account" });
         }
       }
+    } else if (user && ghostRunnerName) {
+      // Update existing user with chosen ghost runner name if provided
+      await prisma.user.update({
+        where: { id: userId },
+        data: { ghostRunnerName },
+      });
     }
 
     // Check if user already has an active path

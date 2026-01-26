@@ -40,7 +40,7 @@ export const sendOTPEmail = async (email, otp) => {
     console.log(`📧 Attempting to send email to ${email} via Gmail...`);
 
     // Custom Text as requested
-    const customText = `This is your ideal-self account verification OTP - ${otp}`;
+    const customText = `This is your ideal-self account verification OTP-`;
 
     const info = await transporter.sendMail({
       from: `"Ideal Self" <${process.env.GMAIL_USER}>`,
