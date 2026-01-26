@@ -2,6 +2,8 @@ import express from "express";
 import cors from "cors";
 import "dotenv/config";
 
+console.log("🚀 Backend is starting up...");
+
 process.on("uncaughtException", (err) => {
   console.error("🔥 CRITICAL UNCAUGHT EXCEPTION:", err);
   process.exit(1);
@@ -74,6 +76,15 @@ app.use((err, req, res, next) => {
 });
 
 const PORT = process.env.PORT || 3001;
-app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
+const server = app.listen(PORT, () => {
+  console.log(`✅ Server is officially listening on port ${PORT}`);
+
+  // Heartbeat to detect crash loops
+  setInterval(() => {
+    console.log("⏱️ Heartbeat - Process is still alive");
+  }, 2000);
+});
+
+server.on("error", (e) => {
+  console.error("❌ SERVER ERROR:", e);
 });
