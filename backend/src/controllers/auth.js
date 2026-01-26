@@ -46,7 +46,8 @@ export const signup = async (req, res) => {
       },
     });
 
-    await sendOTPEmail(email, otp);
+    // Send email in background (non-blocking) to prevent timeouts
+    sendOTPEmail(email, otp);
 
     res.status(201).json({
       message: "Account created. Please verify OTP.",

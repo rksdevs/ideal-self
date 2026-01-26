@@ -78,11 +78,6 @@ app.use((err, req, res, next) => {
 const PORT = process.env.PORT || 3001;
 const server = app.listen(PORT, () => {
   console.log(`✅ Server is officially listening on port ${PORT}`);
-
-  // Heartbeat to detect crash loops
-  setInterval(() => {
-    console.log("⏱️ Heartbeat - Process is still alive");
-  }, 2000);
 });
 
 server.on("error", (e) => {
